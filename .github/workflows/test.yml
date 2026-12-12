@@ -15,6 +15,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install . pytest
+      - run: python -m pip install ".[vision]" pytest
       - run: python -m pytest -q
       - run: paimonvox replay examples/handoff.jsonl

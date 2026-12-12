@@ -26,3 +26,15 @@ def test_never_overwrite_an_existing_trace(tmp_path):
         main(["observe", "--trace", str(trace), "--", "--game", "example"])
     assert failed.value.code == 2
     assert trace.read_text() == "important"
+
+
+def test_manual_assist_is_offline_and_keeps_argv_separate(tmp_path):
+    trace = tmp_path / "manual.jsonl"
+    args = ["--game", "genshin_impact_cn", "--process-name", "Window.exe"]
+    with (
+        patch("paimonvox.games.genshin.Profile.load", return_value=object()),
+        patch("paimonvox.driver.run") as launch,
+    ):
+        assert main(["assist", "--profile", "demo.json", "--trace", str(trace), "--", *args]) == 0
+    assert launch.call_args.args[0] == args
+    assert launch.call_args.args[1].planner is None

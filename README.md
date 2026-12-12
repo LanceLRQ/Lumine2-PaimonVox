@@ -27,3 +27,13 @@ paimonvox observe --trace session.jsonl -- --game genshin_impact_cn --model-api-
 ```
 
 `--` 后面的参数直接交给客户端。使用新的文件名保存每次记录。每行关联观察序号、批次和已完成的动作切片。缺少可靠关联时 `slices` 为 `null`。切片完成时间不代表按钮按下时刻。仅在明确指定 `--execution-data-path` 时另存客户端原生记录，可能包含截图与模型回复。请勿公开这些记录。
+
+## 本地选项保护
+
+使用带有可取消输入与鼠标接管的 Windows 桌面客户端，参考[画面校准](docs/calibration.md)准备本地配置。启动前请确认进程、窗口位置和截图尺寸。倒计时内将游戏切到前台，保持整个客户区在选定显示器中。
+
+```sh
+paimonvox assist --profile local/layout.json --trace dialogue.jsonl -- --game genshin_impact_cn --process-name YuanShen.exe --model-api-url http://127.0.0.1:8000
+```
+
+默认手动选择。识别到校准的选项后，模型不能自行确认或移动指针，操控图标恢复后解除限制。按 Ctrl+F9 暂停或继续，移动实体鼠标可暂时接管。更换布局或无法可靠识别时请停止。该模式使用固定分辨率或 auto，关闭跨批动作延续，支持在客户端参数中加 `--stream-actions`。
