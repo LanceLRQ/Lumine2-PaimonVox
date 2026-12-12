@@ -9,12 +9,17 @@ class Revoked(Exception):
     """The action no longer belongs to the current screen or operator."""
 
 
+class Refresh(Exception):
+    """An unseen capture must be evaluated before another interaction."""
+
+
 class Inputs:
-    def __init__(self, game, session: Session, allowed, emit):
+    def __init__(self, game, session: Session, allowed, emit, *, fresh=None):
         self.game = game
         self.session = session
         self.allowed = allowed
         self.emit = emit
+        self.fresh = fresh
         self.batch = self.index = None
         self._confirming = None
         self._current = None
@@ -53,7 +58,17 @@ class Inputs:
 
     def _record_key(self, key, pressed):
         if pressed:
-            self._check()
+            try:
+                self._check()
+            except BaseException:
+                # The client adds a key to active_keys before asking us to
+                # write it. Do not send a release for a press that never ran.
+                self.game.active_keys.discard(key)
+                raise
+            if key == "LMB" and self._confirming is not None:
+                self.session.consume()
+                self._guard_frame = False
+                self._current = None
         result = self._write_key(key, pressed)
         if result is False or result is None:
             raise OSError("Client failed to write input")
@@ -67,10 +82,14 @@ class Inputs:
     def _check(self):
         if self._epoch != self.session.epoch or not self.allowed():
             raise Revoked
-        if self._current is not None and not self._current():
+        aligned = self._current is None or self._current()
+        if self._guard_frame and self.fresh is not None and not self.fresh():
+            raise Refresh
+        if not aligned:
             raise Revoked
 
-    def _step(self, epoch, batch, index, action, keep=False):
+    def _step(self, epoch, batch, index, action, keep=False, *, guard_frame=True):
+        self._guard_frame = guard_frame
         self._epoch, self.batch, self.index = epoch, batch, index
         try:
             self._check()
@@ -85,7 +104,8 @@ class Inputs:
             # Do not let a model move the pointer, change the row or submit it.
             keys = [key for key in action[1] if key in ("w", "a", "s", "d")]
             action = ((0, 0, 0), keys)
-        self._step(epoch, batch, index, action, keep)
+        interacting = not {"LMB", "RMB", "MMB", "enter", "space", "esc", "f"}.isdisjoint(action[1])
+        self._step(epoch, batch, index, action, keep, guard_frame=interacting)
 
     def point(self, frame_id, delta):
         if self.session.target is not None:
@@ -95,10 +115,13 @@ class Inputs:
         if self.session.target != target or target is None:
             return False
         self.release()
-        self._confirming = self.session.consume()
+        self._confirming = target
         self._current = current
         try:
             self._step(self.session.epoch, frame_id, 0, ((0, 0, 0), ["LMB"]))
+        except Revoked:
+            self.session.consume()
+            raise
         finally:
             self._current = self._confirming = None
         return True

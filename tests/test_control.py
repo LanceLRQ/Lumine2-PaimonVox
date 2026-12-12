@@ -99,3 +99,29 @@ def test_teardown_releases_held_keys_even_on_interruption():
             out.send(s.epoch, 1, 0, ((0, 0, 0), ["w"]), keep=True)
             raise RuntimeError("stream disconnected")
     assert game.events[-1] == ("w", False)
+
+
+def test_new_capture_before_auxiliary_press_preserves_only_unspent_target():
+    from paimonvox.control import Refresh
+
+    game, s = Window(), Session()
+    s.update("choice", "a", ("1",))
+    s.answer(s.choice, "1")
+    fresh = True
+
+    def invalidate():
+        nonlocal fresh
+        fresh = False
+
+    game.before = invalidate
+    with Inputs(game, s, lambda: True, lambda _: None, fresh=lambda: fresh) as out:
+        with pytest.raises(Refresh):
+            out.confirm(1, "1", lambda: True)
+        assert not game.events and s.target == "1"
+        with pytest.raises(Refresh):
+            out.point(1, (4, 4))
+        game.before = lambda: None
+        fresh = True
+        assert out.confirm(2, "1", lambda: True)
+        assert not out.confirm(3, "1", lambda: True)
+    assert game.events == [("LMB", True), ("LMB", False)]

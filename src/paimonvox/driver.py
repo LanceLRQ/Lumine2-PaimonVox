@@ -6,7 +6,7 @@ import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 
-from .control import Inputs, Revoked
+from .control import Inputs, Refresh, Revoked
 
 
 class _Window:
@@ -77,11 +77,18 @@ def _drive(
     interrupted = False
     exit_reason = "stop"
 
+    def fresh():
+        window.check()
+        with game.frame_lock:
+            return game.frame_num == seen
+
     def allowed():
+        if game.stop_event.is_set() or not controller.accepts(generation):
+            return False
+        if batches and batches[0].epoch == session.epoch and batches[0].failed:
+            raise RuntimeError("Lumine inference failed. Check the executor and restart")
         return (
-            not game.stop_event.is_set()
-            and controller.accepts(generation)
-            and mouse._hook
+            mouse._hook
             and not mouse.is_paused()
             and game.continuity_focus() == game.game_hwnd
             and not game.capture_closed.is_set()
@@ -91,8 +98,11 @@ def _drive(
 
     with (
         ThreadPoolExecutor(max_workers=1) as worker,
-        Inputs(game, session, allowed, emit) as output,
+        Inputs(game, session, allowed, emit, fresh=fresh) as output,
     ):
+        # The desktop client serializes release_session_inputs against writes.
+        # Pause must release held keys even during the client's slice timer.
+        controller.bind_input_release(game.release_session_inputs)
         try:
             while not game.stop_event.is_set():
                 if (
@@ -193,6 +203,10 @@ def _drive(
                             continue
                     output.release()
                     game.stop_event.wait(0.003)
+                except Refresh:
+                    # The client may already have written part of a slice.
+                    # Re-evaluate the capture without replaying the dequeued input.
+                    continue
                 except Revoked:
                     output.release()
                     director.interrupt()
@@ -201,6 +215,7 @@ def _drive(
                     interrupted = True
         finally:
             game.stop_event.set()
+            controller.bind_input_release(None)
             output.release()
             director.interrupt(exit_reason)
 

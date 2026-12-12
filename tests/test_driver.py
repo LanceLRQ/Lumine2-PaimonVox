@@ -50,6 +50,25 @@ class Game:
         pass
 
 
+class Controller:
+    paused = False
+    release = None
+
+    def request_settings(self):
+        return None if self.paused else (0, None)
+
+    def accepts(self, generation):
+        return generation == 0 and not self.paused
+
+    def bind_input_release(self, release):
+        self.release = release
+
+    def pause(self):
+        self.paused = True
+        if self.release:
+            self.release()
+
+
 class Director:
     def __init__(self):
         self.session = Session()
@@ -70,9 +89,9 @@ class Director:
 def drive(game, director, request, *, stream=False, max_steps=1):
     from paimonvox.driver import _drive
 
-    controller = SimpleNamespace(request_settings=lambda: (0, None), accepts=lambda _: True)
+    controller = Controller()
     mouse = SimpleNamespace(is_paused=lambda: game.paused, _hook=1)
-    window = SimpleNamespace(crop=lambda x: x, cursor=lambda: (0, 0))
+    window = SimpleNamespace(crop=lambda x: x, check=lambda: None, cursor=lambda: (0, 0))
     game.advance()
     finished = threading.Timer(2, game.stop_event.set)
     finished.start()
@@ -221,9 +240,9 @@ def test_takeover_requires_a_capture_after_reacquiring_focus():
     t = threading.Thread(target=refocus)
     t.start()
     game.advance()
-    controller = SimpleNamespace(request_settings=lambda: (0, None), accepts=lambda _: True)
+    controller = Controller()
     mouse = SimpleNamespace(_hook=1, is_paused=lambda: False)
-    window = SimpleNamespace(crop=lambda x: x, cursor=lambda: (1, 2))
+    window = SimpleNamespace(crop=lambda x: x, check=lambda: None, cursor=lambda: (1, 2))
     received = []
 
     def request(image, batch, stream, generation):
@@ -279,7 +298,7 @@ def test_missing_mouse_hook_keeps_input_disarmed():
     with pytest.raises(RuntimeError, match="mouse guard"):
         _drive(
             game,
-            None,
+            Controller(),
             SimpleNamespace(_hook=None),
             director,
             None,
@@ -296,9 +315,9 @@ def test_never_sends_pre_start_pixels_to_model():
 
     game, director = Game(), Director()
     game.advance()
-    controller = SimpleNamespace(request_settings=lambda: (0, None), accepts=lambda _: True)
+    controller = Controller()
     mouse = SimpleNamespace(_hook=1, is_paused=lambda: False)
-    window = SimpleNamespace(crop=lambda x: x, cursor=lambda: (1, 2))
+    window = SimpleNamespace(crop=lambda x: x, check=lambda: None, cursor=lambda: (1, 2))
     received = []
 
     def request(image, batch, stream, generation):
@@ -337,3 +356,119 @@ def test_capture_failure_has_its_own_stop_reason():
         drive(game, director, None)
     assert not game.sent
     assert director.interruptions == ["capture_lost"]
+
+
+@pytest.mark.parametrize("key", ["LMB", "enter", "space", "f", "esc"])
+def test_new_frame_just_before_interaction_returns_to_detection(key):
+    game, director = Game(), Director()
+    game.before_input = game.advance
+    director.on_frame = lambda frame: director.session.update("pending") if frame == 2 else None
+
+    def request(image, batch, stream, generation):
+        actions = [((0, 0, 0), [key]), W]
+        stream.publish(actions)
+        stream.finish(actions, {})
+        return "", actions, {}
+
+    drive(game, director, request, stream=True)
+    assert game.sent == []
+    assert director.seen == [(1, 1), (2, 2)]
+    assert director.interruptions == ["stop"]
+
+
+def test_normal_frame_turnover_keeps_continuous_movement():
+    game, director = Game(), Director()
+    game.before_input = game.advance
+    drive(game, director, lambda *_: ("", [W, W], {}))
+    assert game.sent == [W, W]
+    assert director.interruptions == ["stop"]
+
+
+def test_stream_failure_at_final_input_check_cancels_the_already_dequeued_slice():
+    game, director = Game(), Director()
+    finish = threading.Event()
+    failed = threading.Event()
+
+    def fail_now():
+        finish.set()
+        assert failed.wait(1)
+
+    game.before_input = fail_now
+
+    def request(image, batch, stream, generation):
+        stream.publish([W])
+        assert finish.wait(1)
+        stream.finish([], {"error": "truncated"})
+        failed.set()
+        return "", [], {"error": "truncated"}
+
+    with pytest.raises(RuntimeError, match="inference"):
+        drive(game, director, request, stream=True)
+    assert not game.sent
+    assert director.interruptions == ["stop"]
+
+
+def test_window_reposition_after_capture_blocks_click():
+    from paimonvox.driver import _drive
+
+    game, director = Game(), Director()
+    game.advance()
+    moved = False
+
+    def move_window():
+        nonlocal moved
+        moved = True
+
+    def check():
+        if moved:
+            raise RuntimeError("window moved")
+
+    game.before_input = move_window
+    window = SimpleNamespace(crop=lambda x: x, cursor=lambda: (0, 0), check=check)
+    ctrl = Controller()
+    mouse = SimpleNamespace(_hook=1, is_paused=lambda: False)
+    with pytest.raises(RuntimeError, match="moved"):
+        _drive(
+            game,
+            ctrl,
+            mouse,
+            director,
+            lambda _: None,
+            lambda *_: ("", [F], {}),
+            window,
+            stream=False,
+            max_steps=1,
+        )
+    assert not game.sent
+
+
+def test_pause_releases_held_keys_before_slice_wait_returns():
+    from paimonvox.driver import _drive
+
+    game, director, controller = Game(), Director(), Controller()
+    game.advance()
+    mouse = SimpleNamespace(_hook=1, is_paused=lambda: False)
+    window = SimpleNamespace(crop=lambda x: x, cursor=lambda: (0, 0), check=lambda: None)
+    held_at_pause = []
+
+    def long_slice(actions, *, check_action, keep_inputs):
+        check_action()
+        game.active_keys.add("w")
+        controller.pause()
+        held_at_pause.append(set(game.active_keys))
+        game.stop_event.set()
+
+    game.step = long_slice
+    _drive(
+        game,
+        controller,
+        mouse,
+        director,
+        lambda _: None,
+        lambda *_: ("", [W, W], {}),
+        window,
+        stream=False,
+        max_steps=1,
+    )
+    assert held_at_pause == [set()]
+    assert controller.release is None
