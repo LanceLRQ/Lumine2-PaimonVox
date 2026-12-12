@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PaimonVox · 派蒙之声</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/calibration.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="star" viewBox="0 0 40 40"><path fill="currentColor" stroke="none" d="M20 0C22 15 25 18 40 20C25 22 22 25 20 40C18 25 15 22 0 20C15 18 18 15 20 0"/></symbol>
+  <symbol id="home-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+  <symbol id="history-icon" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h6M12 7v5l3 2"/></symbol>
+  <symbol id="scan" viewBox="0 0 24 24"><path d="M3 9V5q0-2 2-2h4m6 0h4q2 0 2 2v4m0 6v4q0 2-2 2h-4m-6 0H5q-2 0-2-2v-4M2 12h20"/><circle cx="12" cy="12" r="4"/></symbol>
+  <symbol id="settings-icon" viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4.8q0-2 1.8-1l12 7.1q1.7 1 0 2.2l-12 7.1q-1.8 1-1.8-1z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+  <symbol id="wave" viewBox="0 0 24 24"><path d="M3 12h4l3-9 4 18 3-9h4"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M3 18V5h7l2 3h9v10q0 2-2 2H5q-2 0-2-2Zm0-6h18"/></symbol>
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M10 4c-1 7-2 8-8 9 6 1 7 2 8 9 1-7 2-8 8-9-6-1-7-2-8-9Zm9-3v6m-3-3h6"/></symbol>
+</svg>
+<aside>
+  <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true">
+    <path d="M11 12 24 5l13 7 4 14-17 17L7 26z" stroke="#a9baff" stroke-width="1.3" fill="none"/>
+    <path d="M5 10 13 15 23 3l9 12 11-5-6 11H11z" fill="#ffc984"/>
+    <use href="#star" x="11" y="11" width="26" height="26" color="white"/>
+  </svg><div>PaimonVox<small>派蒙之声</small></div></div>
+  <nav aria-label="主导航">
+    <a href="#home" aria-current="page" title="控制台" aria-label="控制台"><svg><use href="#home-icon"/></svg><span>控制台</span></a>
+    <a href="#replay" title="事件回放" aria-label="事件回放"><svg><use href="#history-icon"/></svg><span>事件回放</span></a>
+    <a href="#calibration" title="画面校准" aria-label="画面校准"><svg><use href="#scan"/></svg><span>画面校准</span></a>
+    <a href="#settings" title="连接设置" aria-label="连接设置"><svg><use href="#settings-icon"/></svg><span>连接设置</span></a>
+    <a href="#help" title="使用指南" aria-label="使用指南"><svg><use href="#book"/></svg><span>使用指南</span></a>
+  </nav>
+  <div class="orbit" aria-hidden="true"><i></i><b></b><svg><use href="#star"/></svg></div>
+  <div class="edition"><span>LUMINE 2</span><small>v0.1.0 · Preview</small></div>
+</aside>
+<main>
+  <header><h1 tabindex="-1" id="heading">控制台</h1>
+    <div class="header-right"><span class="status" id="connection" role="status">正在连接</span>
+    <button id="stop-session" class="danger" hidden><svg><use href="#stop"/></svg>停止会话</button>
+    <a class="icon" href="#help" aria-label="使用指南" title="使用指南"><svg><use href="#book"/></svg></a></div>
+  </header>
+  <section id="home" class="page">
+    <div class="panorama">
+      <svg viewBox="0 0 1100 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2=".1" y2="1">
+            <stop stop-color="#34386f"/><stop offset=".46" stop-color="#777dc0"/><stop offset=".79" stop-color="#efafaa"/><stop offset="1" stop-color="#ffdfa6"/>
+          </linearGradient>
+          <linearGradient id="mist"><stop stop-color="#22294f"/><stop offset=".32" stop-color="#2f3768" stop-opacity=".86"/><stop offset=".73" stop-color="#44539b" stop-opacity="0"/></linearGradient>
+          <radialGradient id="glow"><stop stop-color="#fff5d9"/><stop offset=".32" stop-color="#ffd7a8" stop-opacity=".67"/><stop offset="1" stop-color="#ffa7be" stop-opacity="0"/></radialGradient>
+          <pattern id="stars" width="197" height="86" patternUnits="userSpaceOnUse"><g fill="#fff9ea"><circle cx="80" cy="10" r="1.1"/><circle cx="19" cy="50" r=".8"/><circle cx="144" cy="68" r=".7"/><circle cx="162" cy="24" r="1.3"/><circle cx="112" cy="34" r=".75"/><circle cx="60" cy="71" r=".6"/></g></pattern>
+          <path id="pine" d="M0 0 4-17H1L6-29H4L8-48 12-30H10L15-16H12L17 0Z"/>
+        </defs>
+        <path d="M0 0h1100v220H0z" fill="url(#sky)"/>
+        <path d="M0 0h1100v145H0Z" fill="url(#stars)"/>
+        <circle cx="794" cy="144" r="157" fill="url(#glow)"/>
+        <circle cx="794" cy="135" r="39" fill="#fff2cf"/>
+        <g fill="none" stroke="#fff1d1" opacity=".56"><path d="M565 37 630 66 696 23 761 51 848 14M630 66l33 50 62-20" stroke-width=".75"/>
+        <path d="M721 78 885 17m-54 38 49-18" opacity=".68"/>
+        <circle cx="794" cy="135" r="73" stroke-dasharray="2 7"/>
+        <circle cx="794" cy="135" r="80" opacity=".5"/></g>
+        <g color="#fff4cd"><use href="#star" x="623" y="59" width="14" height="14"/><use href="#star" x="691" y="18" width="10" height="10"/><use href="#star" x="883" y="55" width="14" height="14"/><use href="#star" x="753" y="43" width="16" height="16"/></g>
+        <path fill="#fff0e0" opacity=".42" d="m710 132 52-3 11-5 16 4 67 3-85 2zm58 14 8-2 39-2 10-2 35 6zm-148-44 9-3 16 1 122 3z"/>
+        <path fill="#b48faa" d="m0 105 215 60 197-69 120 51 73-17 24 10 37-13 53 29 40-13 25 12 34-4 36-22 27 4 45-25 25 8 41-15 108 28v99H0z"/>
+        <path fill="#8278aa" d="M0 124 220 65l143 89 122-45 34 11 55-16 24 17 23-4 26 27 23-1 24 11 39 28 41-5 68-7 47-32 30 4 63-48 42 8 76-49v170H0z"/>
+        <path fill="#565d95" d="M0 66 250 97l143 33 61-38 43 48 27-5 25 9 40 5 67 19 43 18 33 6 76 23H0Zm790 154 71-53 41-7 27-24 30-4 66-61 20 4 55-45v190z"/>
+        <path fill="#374478" d="M0 150 397 96l47 36 39 8 37 19 49 9 45 15 37 11 32 26H0zm842 70 38-20 51-20 41-9 57-55 15 4 56-24v124Z"/>
+        <g fill="#29365f"><path d="M0 160 451 150l89 37 72 13 37 20H0Zm934 60 56-34 30-4 48-34 32-21v93Z"/>
+        <use href="#pine" x="989" y="199"/><use href="#pine" x="1012" y="189"/><use href="#pine" x="1041" y="177"/><use href="#pine" transform="translate(1062 170)scale(1.6)"/><use href="#pine" transform="translate(1082 160)scale(2.1)"/>
+        <use href="#pine" x="535" y="196"/><use href="#pine" transform="translate(498 185)scale(1.5)"/></g>
+        <path fill="url(#mist)" d="M0 0h1100v220H0z"/>
+      </svg>
+      <div class="session"><div class="eyebrow"><svg><use href="#spark"/></svg>LUMINE 2<span>·</span>原神</div>
+      <h2 id="session-title">准备出发</h2>
+      <p id="session-description">选择协作方式，告诉荧接下来要做什么。</p></div>
+    </div>
+    <div class="columns">
+      <form class="panel setup" id="setup">
+        <div class="panel-head"><h2>会话设置</h2><a class="subtle" href="#settings">连接设置 <svg><use href="#arrow"/></svg></a></div>
+        <div class="inner">
+          <fieldset><legend>运行模式</legend>
+          <div class="modes">
+            <input type="radio" name="mode" value="observe" id="observe" checked>
+            <label for="observe"><svg><use href="#eye"/></svg><strong>旁路观察</strong><small>记录荧的原始操作</small></label>
+            <input type="radio" name="mode" value="assist" id="assist">
+            <label for="assist"><svg><use href="#spark"/></svg><strong>选项辅助</strong><small>保护剧情分支选择</small></label>
+          </div></fieldset>
+          <label for="goal">当前任务</label>
+          <input id="goal" name="goal" maxlength="500" value="推进主线剧情，按任务指引前进" required>
+          <div id="assist-fields" hidden>
+            <div class="file-label"><label for="profile">校准文件</label><a href="#calibration">创建配置</a></div>
+            <input id="profile" placeholder="输入本地 JSON 文件路径" spellcheck="false" autocomplete="off">
+            <label for="planner">选项由谁决定</label>
+            <select id="planner"><option value="manual">玩家手动选择</option><option value="remote">规划模型建议</option></select>
+          </div>
+          <div class="switchline"><input type="checkbox" id="stream" role="switch"><label for="stream">流式执行</label></div>
+        </div>
+        <div class="panel-foot"><p id="launch-info"></p><button id="launch" class="primary"><svg><use href="#play"/></svg><span>启动会话</span></button></div>
+      </form>
+      <section class="panel feed">
+        <div class="panel-head"><h2>实时事件</h2><span id="event-count">0 条</span></div>
+        <div id="empty" class="empty">
+          <svg viewBox="0 0 170 104" aria-hidden="true">
+            <ellipse cx="85" cy="53" rx="69" ry="28" transform="rotate(-19 85 53)" stroke="#bac2e6" fill="none" stroke-dasharray="3 5"/>
+            <circle cx="85" cy="53" r="38" fill="#edf0ff"/><circle cx="85" cy="53" r="28" fill="white" stroke="#ccd3f6"/>
+            <path d="M62 54h9l5-8 5 16 7-28 5 29 5-10h9" stroke="#5964c4" fill="none" stroke-width="2.5" stroke-linejoin="round"/>
+            <use href="#star" x="122" y="15" width="19" height="19" color="#eeb774"/><use href="#star" x="27" y="67" width="13" height="13" color="#8895dc"/>
+          </svg>
+          <strong>等待会话开始</strong><p>也可以先体验一段离线回放</p>
+          <a href="#replay" class="secondary"><svg><use href="#history-icon"/></svg>查看示例</a>
+        </div>
+        <ol class="event-list" id="feed-list" hidden></ol>
+      </section>
+    </div>
+  </section>
+  <section id="replay" class="page" hidden>
+    <div class="bar">
+      <div><label for="sample" class="sr">选择记录</label><select id="sample"><option value="ok">示例 · 正常交接</option><option value="stale">示例 · 迟到的点击</option></select></div>
+      <button type="button" id="open-file" class="secondary"><svg><use href="#folder"/></svg>导入记录</button><input type="file" id="file" accept=".jsonl" hidden>
+    </div>
+    <div class="panel summary"><div>事件总数<strong id="num">—</strong></div><div>首次恢复移动<strong id="latency">—</strong></div><div>异常确认<strong id="violations">—</strong></div></div>
+    <section class="panel timeline"><div class="panel-head"><h2>事件时间线</h2><small>离线回放，不执行键鼠操作</small></div><ol id="timeline" class="event-list"></ol></section>
+  </section>
+  <section id="calibration" hidden class="page"></section>
+  <section id="settings" class="page" hidden>
+    <form id="config" class="panel">
+      <div class="panel-head"><h2>模型与客户端</h2><small>仅在本次窗口生效</small></div>
+      <div class="inner">
+        <label for="executor">Lumine 2 服务地址</label><input id="executor" type="url" spellcheck="false" required value="http://127.0.0.1:8000" aria-describedby="executor-note">
+        <p id="executor-note">运行时，客户端将游戏画面发送到此服务。</p>
+        <label for="process">游戏进程</label><input id="process" required value="YuanShen.exe" pattern=".+\.[eE][xX][eE]" spellcheck="false">
+        <hr>
+        <h3>规划模型 <small>可选</small></h3>
+        <p>仅在选项辅助中选择模型建议后发送任务和裁剪的选项行。</p>
+        <label for="endpoint">兼容接口地址</label><input id="endpoint" type="url" placeholder="https://example.com/v1/chat/completions" spellcheck="false" autocomplete="off">
+        <label for="model">模型名称</label><input id="model" placeholder="填写服务端使用的视觉模型名称" spellcheck="false">
+        <p>如需密钥，请在启动前设置环境变量。<a href="#help">查看说明</a></p>
+      </div>
+      <div class="panel-foot"><button type="submit" class="primary">应用设置</button></div>
+    </form>
+  </section>
+  <section id="help" class="page" hidden>
+    <article class="panel guide">
+      <h2>首次使用</h2>
+      <h3>1　先了解交接过程</h3><p>打开<a href="#replay">事件回放</a>，对比正常交接和迟到点击。示例无需安装客户端、连接模型或打开游戏。</p>
+      <h3>2　安装桌面客户端</h3><p>在同一 Python 环境安装支持流式输入的 Lumine 2 桌面版。已有对应源码时，在客户端的 client 目录执行 <code>python -m pip install -e .</code>，然后重新启动 PaimonVox。仓库 README 中提供了兼容版本和完整安装命令。</p><h3>3　连接执行器</h3><p>在安装了 Lumine 2 桌面客户端的 Python 环境启动本程序。打开游戏，在<a href="#settings">连接设置</a>确认服务地址和进程名。旁路观察仍会让原版模型控制游戏。先用可安全退出的场景试运行。</p>
+      <h3>4　保护剧情选项</h3><p>在<a href="#calibration">画面校准</a>用本地截图生成配置，把 JSON 和两张原图放在一起。回到控制台选择「选项辅助」，粘贴 JSON 的完整路径。仅适用于已校准的 Windows 游戏窗口，启动倒计时内切回游戏。</p>
+      <h3>5　选择规划方式</h3><p>默认由玩家选择。选择规划模型时，需要提供兼容接口和模型名称。密钥从 PAIMONVOX_API_KEY 读取，桌面端同时要求 PAIMONVOX_PLANNER_ENDPOINT 与接口地址一致。执行器密钥对应 MODEL_API_KEY 和 MODEL_API_URL。请勿把密钥放进网址。</p>
+      <h3>停止与接管</h3><p>按 <kbd>Ctrl</kbd> + <kbd>F12</kbd> 停止。辅助模式下，按 <kbd>Ctrl</kbd> + <kbd>F9</kbd> 暂停或继续，移动实体鼠标可临时接管。遇到识别错误、持续等待或窗口变化，请暂停并重新校准。</p>
+    </article>
+  </section>
+  <footer><span id="client-status">检查客户端…</span><span><kbd>Ctrl</kbd> + <kbd>F12</kbd> 停止</span></footer>
+</main>
+<div id="notice" role="alert" hidden></div>
+</body>
+</html>
