@@ -150,6 +150,7 @@ class Planner:
         transport = HTTPSConnection if self._url.scheme == "https" else HTTPConnection
         conn = transport(self._url.hostname, self._url.port, timeout=remaining)
         timer = None
+        expired = False
         try:
             conn.connect()
             remaining = job.deadline - time.monotonic()
@@ -160,6 +161,8 @@ class Planner:
             def expire():
                 # Socket timeouts only limit inactivity. Stop a trickle of header
                 # or body bytes even after http.client has detached the socket.
+                nonlocal expired
+                expired = True
                 with suppress(OSError):
                     socket.socket.shutdown(sock, socket.SHUT_RDWR)
 
@@ -174,10 +177,16 @@ class Planner:
                 if response.status != 200:
                     return Reply(job.request_id, None, f"http_{response.status}")
                 raw = response.read(1_048_577)
+        except (OSError, HTTPException):
+            if expired:
+                raise TimeoutError from None
+            raise
         finally:
             if timer is not None:
                 timer.cancel()
             conn.close()
+        if expired:  # shutdown can also return a partial body without an exception
+            raise TimeoutError
         if len(raw) > 1_048_576:
             raise ValueError("Oversized model response")
         choice = json.loads(raw)["choices"][0]

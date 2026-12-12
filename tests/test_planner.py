@@ -4,6 +4,7 @@ import json
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
 
 import pytest
 
@@ -237,6 +238,19 @@ def test_dripping_response_cannot_block_the_next_request(service, phase):
         client.submit(2, "new", ("lower",), b"current")
         assert receive(client) == Reply(2, "lower", None)
         assert time.monotonic() - started < 0.3
+    finally:
+        client.close()
+
+
+@pytest.mark.parametrize("phase", ["headers", "body"])
+def test_timer_expiry_is_reported_even_before_the_next_clock_tick(service, monkeypatch, phase):
+    # The network deadline timer can fire before the platform clock advances.
+    monkeypatch.setattr("paimonvox.planner.time", SimpleNamespace(monotonic=lambda: 0.0))
+    service.drip = phase
+    client = Planner(service.url, "slow", timeout=0.1)
+    try:
+        client.submit(1, "old", ("lower",), b"first")
+        assert receive(client) == Reply(1, None, "timeout")
     finally:
         client.close()
 
