@@ -21,6 +21,9 @@ paimonvox = "paimonvox.cli:main"
 where = ["src"]
 include = ["paimonvox*"]
 
+[tool.setuptools.package-data]
+paimonvox = ["web/*.html", "web/*.js", "web/*.css"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 

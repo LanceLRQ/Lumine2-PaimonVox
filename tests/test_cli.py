@@ -91,3 +91,9 @@ def test_remote_mode_scopes_planner_to_session(tmp_path, monkeypatch):
     assert launch.call_args.args[1].goal == "South"
     assert launch.call_args.args[1].planner is planner.return_value
     planner.return_value.close.assert_called_once()
+
+
+def test_desktop_can_start_without_a_browser():
+    with patch("paimonvox.desktop.serve") as launch:
+        assert main(["ui", "--no-browser", "--port", "9876"]) == 0
+    launch.assert_called_once_with(port=9876, open_browser=False)

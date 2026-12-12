@@ -12,6 +12,9 @@ from .trace import trace_writer
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="paimonvox")
     commands = parser.add_subparsers(dest="command", required=True)
+    ui = commands.add_parser("ui", help="open the local control window")
+    ui.add_argument("--port", type=int, default=0)
+    ui.add_argument("--no-browser", action="store_true")
     replay = commands.add_parser("replay", help="audit a local JSONL trace without sending inputs")
     replay.add_argument("trace", type=Path)
     observe = commands.add_parser("observe", help="run the original client and log its actions")
@@ -27,6 +30,13 @@ def main(argv=None):
     assist.add_argument("client", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
     try:
+        if args.command == "ui":
+            from .desktop import serve
+
+            if not 0 <= args.port <= 65535:
+                parser.error("port must be between 0 and 65535")
+            serve(port=args.port, open_browser=not args.no_browser)
+            return 0
         if args.command == "assist":
             from .director import Director
             from .driver import run

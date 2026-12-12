@@ -4,6 +4,38 @@ Lumine plays. Paimon talks.
 
 PaimonVox 为 Lumine 2 提供本地对话选择辅助与输入追踪。预览版需要 Python 3.10 或以上版本。
 
+## 打开控制台
+
+在本仓库根目录运行以下两条命令。Windows 优先使用 Edge 应用窗口，其他平台用默认浏览器。控制台只监听本机回环地址。未安装游戏客户端时，仍可使用示例回放、导入 JSONL 和本地截图校准。
+
+```sh
+python -m pip install .
+paimonvox ui
+```
+
+1. 首次使用可以在「事件回放」对比正常和异常交接。导入的记录限制为 4 MiB，只在本机检查。
+2. 「连接设置」中填写执行服务与进程名。只有成功应用后才在当前窗口生效。切换到「旁路观察」会运行原版模型，仍会控制键鼠。
+3. 「画面校准」中打开两张原始尺寸的本地 PNG，按顺序标记两行选项、图标、文字和操控图标。坐标也可用键盘填写。导出的 JSON 放在截图旁边，在「选项辅助」填写完整路径。
+4. 启动后在倒计时结束前切回游戏。按 Ctrl+F12 或点「停止会话」退出。关闭页面会请求停止，桌面服务在失去页面心跳约 15 秒后也会请求停止。终端按 Ctrl+C 关闭本地服务。实时事件保存在临时目录，按需长期留存时使用下面的命令行模式。
+
+### 连接 Lumine 2 客户端
+
+旁路观察可通过命令行接入[上游客户端](https://github.com/LumineResearch/Lumine2/tree/5c02a7786ae020e8b7accbd8303d0adf32a446bd/client)。图形界面启动游戏和选项辅助使用[桌面客户端](https://github.com/LanceLRQ/Lumine2/tree/38b111b970ca1774d3e693b9ec570bb871ca0322/client)。以下命令适用于 Windows PowerShell，在 PaimonVox 根目录使用同一 Python 环境执行。已有对应版本源码时可直接指定其 client 路径。
+
+```powershell
+git clone --branch feat/rtx3090-bf16-streaming-desktop https://github.com/LanceLRQ/Lumine2.git ../Lumine2-desktop
+git -C ../Lumine2-desktop checkout --detach 38b111b970ca1774d3e693b9ec570bb871ca0322
+python -m pip install -e ../Lumine2-desktop/client
+python -m pip install ".[vision]"
+python -m paimonvox ui
+```
+
+建议可编辑安装客户端，以便读取源码中的 config.json。如果使用客户端 wheel，请把对应的 config.json 放在启动目录。执行器服务需单独部署，默认连接本机 8000 端口。控制台不保存密钥。使用密钥时，在启动前将 PAIMONVOX_API_KEY 与 PAIMONVOX_PLANNER_ENDPOINT 一起设置，执行端对应 MODEL_API_KEY 和 MODEL_API_URL。地址需与界面输入完全一致。
+
+### 预览版范围
+
+桌面辅助面向 Windows、固定游戏窗口和已校准的最后一组选项。请先在可重复的任务中验证。自动确认或人工接管后，同段剧情在操控图标恢复前保持手动，不能连续代选多页。遮挡、特效、额外选项和缩放可能导致识别失败。离开选项后旧建议不再生效，已在服务端执行的模型请求仍可能占用推理时间。尚未验证 Windows 真实游戏中的成功率和恢复延迟。
+
 ## 离线检查
 
 在仓库根目录运行以下命令。回放只读取本地事件，不连接模型、不控制键鼠。
@@ -26,7 +58,7 @@ paimonvox replay examples/stale.jsonl
 paimonvox observe --trace session.jsonl -- --game genshin_impact_cn --model-api-url http://127.0.0.1:8000
 ```
 
-`--` 后面的参数直接交给客户端。使用新的文件名保存每次记录。每行关联观察序号、批次和已完成的动作切片。缺少可靠关联时 `slices` 为 `null`。切片完成时间不代表按钮按下时刻。仅在明确指定 `--execution-data-path` 时另存客户端原生记录，可能包含截图与模型回复。请勿公开这些记录。
+`--` 后面的参数直接交给客户端。使用新的文件名保存每次记录。每行关联观察序号、批次和已完成的动作切片。缺少可靠关联时 `slices` 为 `null`。切片完成时间不代表按钮按下时刻。桌面客户端默认关闭原生日志。上游版可能创建空记录与服务配置文件。显式指定 `--execution-data-path` 会保存可能含截图与模型回复的原生日志。请勿公开这些记录。
 
 ## 本地选项保护
 
