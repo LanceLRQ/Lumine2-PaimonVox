@@ -91,6 +91,18 @@ def wait_until(condition):
     pytest.fail("Expected the child to change state")
 
 
+def test_installed_console_includes_all_local_resources(server):
+    conn = HTTPConnection(*server.server_address, timeout=3)
+    for path, (name, mime) in desktop._ASSETS.items():
+        conn.request("GET", path)
+        with conn.getresponse() as response:
+            assert response.status == 200
+            assert response.headers.get_content_type() == mime
+            body = response.read()
+            assert body and body == (desktop._WEB / name).read_bytes()
+    conn.close()
+
+
 def test_fixed_child_logs_metadata_and_stops_on_stdin_close(server):
     assert server.server_address[0] == "127.0.0.1"
     assert call(server) == (
