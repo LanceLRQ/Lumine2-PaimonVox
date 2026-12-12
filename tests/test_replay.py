@@ -60,3 +60,15 @@ def test_duplicate_and_wrong_target(tmp_path):
         "duplicate",
         "wrong_target",
     ]
+
+
+@pytest.mark.parametrize("event", ["stop", "capture_lost", "guard_lost", "pending"])
+def test_cancellation_revokes_the_accepted_target(event):
+    from paimonvox.replay import audit
+
+    rows = [{"event": "choice"}, {"event": "answer"}, {"event": event}, {"event": "confirm"}]
+    report = audit(
+        json.dumps(row | {"choice": 1, "target": "2", "batch": 9, "at_ms": i})
+        for i, row in enumerate(rows)
+    )
+    assert report["violations"][0]["reason"] == "stale"

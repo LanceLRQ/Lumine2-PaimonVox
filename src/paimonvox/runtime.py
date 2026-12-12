@@ -9,6 +9,7 @@ class Session:
         self.identity = ""
         self.candidates = ()
         self.target = None
+        self._manual = False
         self._waiting = False
         self._visible = False
 
@@ -19,12 +20,13 @@ class Session:
                 self.interrupt()
                 self.identity = ""
                 self.protected = False
+                self._manual = False
             return None
         if kind in ("choice", "pending") and not self.protected:
             self.protected = True
             self.epoch += 1
         self._visible = kind == "choice"
-        if not self._visible:
+        if not self._visible or self._manual:
             self.target = None
             return None
         if identity == self.identity and candidates == self.candidates:
@@ -56,8 +58,14 @@ class Session:
         target, self.target = self.target, None
         return target
 
+    def submitted(self) -> None:
+        # Pointer occlusion, highlights and animated text can change a visual ID.
+        # An input receipt alone cannot prove the next row belongs to a new choice.
+        self._manual = True
+
     def interrupt(self) -> None:
-        """Invalidate queued actions and keep the current choice manual until it changes."""
+        """A visible or forming choice stays manual until the control HUD returns."""
+        self._manual = self.protected
         self.epoch += 1
         self._visible = self._waiting = False
         self.target = None

@@ -36,7 +36,16 @@ def audit(lines: Iterable[str]) -> dict:
             active, target, resumed = choice, None, None
         elif event == "answer" and choice == active:
             target = row["target"]
-        elif event in ("takeover", "exit", "hud", "pause"):
+        elif event in (
+            "takeover",
+            "exit",
+            "hud",
+            "pause",
+            "pending",
+            "stop",
+            "capture_lost",
+            "guard_lost",
+        ):
             active = target = None
             resumed = now if event == "hud" else None
         elif event == "move" and resumed is not None:

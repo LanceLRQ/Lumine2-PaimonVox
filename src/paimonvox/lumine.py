@@ -103,4 +103,8 @@ def observe(argv: list[str], emit: Callable[[dict], None]) -> None:
         log = _EventLog(emit, fout if args.execution_data_path else None)
         return run_loop(_ObservedGame(game), model, args, log, **kwargs)
 
+    if "controller" in inspect.signature(run_evaluation).parameters and not any(
+        arg.split("=", 1)[0] in ("--execution-data-path", "--no-execution-log") for arg in argv
+    ):
+        argv = [*argv, "--no-execution-log"]
     run_evaluation(observed_loop, argv)

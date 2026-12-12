@@ -181,3 +181,17 @@ def test_unknown_client_callback_never_borrows_a_different_observation(monkeypat
     observe([], events.append)
     assert window.actions == [((0, 0, 0), ["f"])]
     assert events[0]["slices"] is None
+
+
+def test_desktop_disables_native_log_by_default(monkeypatch):
+    from paimonvox.lumine import observe
+
+    install_client(monkeypatch, None, None, None)
+    received = []
+
+    def desktop(callback, argv, *, controller=None):
+        received.extend(argv)
+
+    monkeypatch.setattr(sys.modules["lumine2_client.cli"], "run_evaluation", desktop)
+    observe(["--game", "example"], lambda row: None)
+    assert "--no-execution-log" in received

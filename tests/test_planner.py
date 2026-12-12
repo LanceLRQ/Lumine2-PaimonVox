@@ -18,11 +18,24 @@ def service():
             server.calls.append((self.path, self.headers, payload))
             server.started.set()
             server.release.wait(3)
+            slow = len(server.calls) == 1 and server.drip
+            if slow == "headers":
+                try:
+                    for byte in b"HTTP/1.0 200 OK\r\n":
+                        self.wfile.write(bytes([byte]))
+                        time.sleep(0.025)
+                except ConnectionError:
+                    return
+                return
             self.send_response(server.status)
             if server.status == 307:
                 self.send_header("Location", "/redirected")
             self.end_headers()
             try:
+                if slow == "body":
+                    for _ in range(14):
+                        self.wfile.write(b" ")
+                        time.sleep(0.025)
                 self.wfile.write(server.body)
             except ConnectionError:  # Client timed out before the response.
                 pass
@@ -33,6 +46,7 @@ def service():
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         server.url = f"http://127.0.0.1:{server.server_port}/v1/chat/completions"
         server.status = 200
+        server.drip = None
         server.calls = []
         server.body = completion('{"target":"lower"}')
         server.started = threading.Event()
@@ -196,3 +210,53 @@ def test_worker_recovers_after_malformed_response(service, planner):
 def test_timeout_must_be_positive_and_finite(service, timeout):
     with pytest.raises(ValueError):
         Planner(service.url, "test", timeout=timeout)
+
+
+def test_cancel_pending_forgets_unsent_crop_without_closing_client(service, planner):
+    service.release.clear()
+    planner.submit(1, "started", ("lower",), b"first")
+    assert service.started.wait(2)
+    planner.submit(2, "obsolete", ("lower",), b"old")
+    planner.cancel_pending()
+    service.release.set()
+    assert receive(planner) == Reply(1, "lower", None)
+    planner.submit(3, "new", ("lower",), b"current")
+    assert receive(planner) == Reply(3, "lower", None)
+    assert len(service.calls) == 2
+
+
+@pytest.mark.parametrize("phase", ["headers", "body"])
+def test_dripping_response_cannot_block_the_next_request(service, phase):
+    service.drip = phase
+    client = Planner(service.url, "slow", timeout=0.1)
+    try:
+        started = time.monotonic()
+        client.submit(1, "old", ("lower",), b"first")
+        assert service.started.wait(1)
+        assert receive(client) == Reply(1, None, "timeout")
+        client.submit(2, "new", ("lower",), b"current")
+        assert receive(client) == Reply(2, "lower", None)
+        assert time.monotonic() - started < 0.3
+    finally:
+        client.close()
+
+
+def test_cancel_while_connecting_does_not_send_an_obsolete_image(service, planner, monkeypatch):
+    from http.client import HTTPConnection
+
+    connected, release = threading.Event(), threading.Event()
+    connect = HTTPConnection.connect
+
+    def delay_first_send(client):
+        connect(client)
+        connected.set()
+        release.wait(2)
+
+    monkeypatch.setattr(HTTPConnection, "connect", delay_first_send)
+    planner.submit(1, "obsolete", ("lower",), b"old")
+    assert connected.wait(1)
+    planner.cancel_pending()
+    planner.submit(2, "next", ("lower",), b"new")
+    release.set()
+    assert receive(planner) == Reply(2, "lower", None)
+    assert len(service.calls) == 1

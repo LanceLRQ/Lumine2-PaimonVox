@@ -31,6 +31,8 @@ class Director:
     def interrupt(self, event="takeover"):
         if self._submitted:
             self._finish("unknown")
+        if self.planner:
+            self.planner.cancel_pending()
         self.session.interrupt()
         self._aligned = None
         self._event(event)
@@ -72,6 +74,8 @@ class Director:
             self._attempts = 0
             if self.planner:
                 self.planner.submit(ticket, self.goal, s.candidates, view.jpeg)
+        if view.kind != "choice" and self.planner:
+            self.planner.cancel_pending()
         if view.kind != "choice" and s.protected:
             s.abstain(s.choice)
             self._aligned = None
@@ -108,6 +112,7 @@ class Director:
             self._aligned = (x, y)
             return False
         if output.confirm(frame_id, target, lambda: cursor() == (x, y)):
+            s.submitted()
             self._submitted = (s.choice, target, time.monotonic() + 3)
             return True
         return False

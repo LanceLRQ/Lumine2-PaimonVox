@@ -24,6 +24,9 @@ class Answers:
     def submit(self, ticket, goal, candidates, image):
         self.requests.append((ticket, goal, candidates, image))
 
+    def cancel_pending(self):
+        self.cancelled = True
+
     def poll(self):
         return self.ready.pop(0) if self.ready else None
 
@@ -111,3 +114,29 @@ def test_require_two_frames_of_outcome_evidence(seen, reason):
             if i == 2:
                 assert not any(e["event"] == "outcome" for e in log)
         assert [e["reason"] for e in log if e["event"] == "outcome"] == [reason]
+
+
+def test_cursor_over_text_cannot_grant_another_click_before_the_hud():
+    game, log, planner = Window(), [], Answers()
+    d = Director(Profile(), log.append, planner, "goal")
+    with Inputs(game, d.session, lambda: True, log.append) as out:
+        for i, identity in enumerate(["a", "cursor", "a"]):
+            view = View("choice", identity, {"1": (10, 10)}, b"same")
+            planner.reply("1", i + 1)
+            for frame in range(i * 3, i * 3 + 3):
+                d.frame(view, frame, lambda: (10, 10), out)
+        assert game.events == [("LMB", True), ("LMB", False)]
+        assert len(planner.requests) == 1
+
+
+def test_takeover_during_pending_keeps_first_choice_manual_until_hud():
+    game, log, planner = Window(), [], Answers()
+    d = Director(Profile(), log.append, planner, "goal")
+    with Inputs(game, d.session, lambda: True, log.append) as out:
+        d.frame(View("pending"), 0, None, out)
+        d.interrupt()
+        d.frame(CHOICE, 1, None, out)
+        assert planner.requests == []
+        d.frame(View("hud"), 2, None, out)
+        d.frame(CHOICE, 3, None, out)
+        assert len(planner.requests) == 1
