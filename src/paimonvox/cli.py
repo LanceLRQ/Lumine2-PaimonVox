@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 from .replay import audit
@@ -19,6 +20,10 @@ def main(argv=None):
     assist = commands.add_parser("assist", help="protect a calibrated choice in the desktop client")
     assist.add_argument("--trace", required=True, type=Path)
     assist.add_argument("--profile", required=True, type=Path)
+    assist.add_argument("--endpoint", help="full visual planner /chat/completions URL")
+    assist.add_argument("--model", help="visual planner model ID")
+    assist.add_argument("--goal", help="goal sent with the cropped dialogue rows")
+    assist.add_argument("--timeout", type=float, default=10.0, help="planner deadline in seconds")
     assist.add_argument("client", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
     try:
@@ -29,9 +34,26 @@ def main(argv=None):
 
             if args.client[:1] != ["--"]:
                 parser.error("put Lumine client options after --")
+            from .planner import Planner
+
+            options = (args.endpoint, args.model, args.goal)
+            if any(v is not None for v in options) and not all(v and v.strip() for v in options):
+                parser.error("provide --endpoint, --model and --goal together")
             profile = Profile.load(args.profile)
             with trace_writer(args.trace) as emit:
-                run(args.client[1:], Director(profile, emit), emit)
+                planner = None
+                if args.endpoint:
+                    planner = Planner(
+                        args.endpoint,
+                        args.model,
+                        api_key=os.environ.get("PAIMONVOX_API_KEY", ""),
+                        timeout=args.timeout,
+                    )
+                try:
+                    run(args.client[1:], Director(profile, emit, planner, args.goal or ""), emit)
+                finally:
+                    if planner is not None:
+                        planner.close()
             return 0
         if args.command == "observe":
             from .lumine import observe as start_observer

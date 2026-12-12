@@ -37,3 +37,13 @@ paimonvox assist --profile local/layout.json --trace dialogue.jsonl -- --game ge
 ```
 
 默认手动选择。识别到校准的选项后，模型不能自行确认或移动指针，操控图标恢复后解除限制。按 Ctrl+F9 暂停或继续，移动实体鼠标可暂时接管。更换布局或无法可靠识别时请停止。该模式使用固定分辨率或 auto，关闭跨批动作延续，支持在客户端参数中加 `--stream-actions`。
+
+## 可选的视觉规划模型
+
+在 `assist` 的 `--` 前同时提供 `--endpoint`、`--model` 和 `--goal` 即可启用。端点使用兼容 Chat Completions 的完整地址。可选密钥从 `PAIMONVOX_API_KEY` 读取，默认期限为 10 秒。向远端发送图片前请核对目标地址与裁剪区域，公网使用 HTTPS。
+
+```sh
+paimonvox assist --profile local/layout.json --trace planned.jsonl --endpoint http://127.0.0.1:8080/v1/chat/completions --model your-vision-model --goal "选择前往港口的对话" -- --game genshin_impact_cn --process-name YuanShen.exe
+```
+
+规划器只接收任务、从上到下的候选编号和拼接的选项行。回复内容应为 `{"target":"2"}` 这样的 JSON 或弃答 `{"target":null}`。超时、弃答、证据不明或光标无法对准时请玩家接管。辅助模式下，模型本身不会直接控制点击位置。操作回执与画面核验分别记录，未配置结果模板时效果标记为未知。
