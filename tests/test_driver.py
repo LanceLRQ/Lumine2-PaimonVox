@@ -324,7 +324,8 @@ def test_never_sends_pre_start_pixels_to_model():
         received.append(image)
         return "", [W], {}
 
-    startup = time.monotonic()
+    # The initial capture and startup can share a Windows clock tick.
+    startup = game.frame_captured_monotonic
     timer = threading.Timer(0.03, game.advance)
     stop = threading.Timer(1, game.stop_event.set)
     timer.start()

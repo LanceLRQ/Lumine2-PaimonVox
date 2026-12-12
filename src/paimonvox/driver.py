@@ -149,7 +149,7 @@ def _drive(
                 if interrupted:
                     interrupted = False
                     after = time.monotonic()
-                if captured < after:
+                if captured <= after:
                     game.stop_event.wait(0.003)
                     continue
                 try:
