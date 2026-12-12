@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "paimonvox"
+version = "0.1.0a1"
+description = "Local dialogue handoff and input tracing for Lumine 2"
+requires-python = ">=3.10"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+
+[project.scripts]
+paimonvox = "paimonvox.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["paimonvox*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100

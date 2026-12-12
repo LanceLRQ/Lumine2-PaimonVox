@@ -1,0 +1,6 @@
+{"at_ms":0,"event":"choice","choice":1}
+{"at_ms":1200,"event":"takeover"}
+{"at_ms":2000,"event":"hud"}
+{"at_ms":2250,"event":"move","batch":8}
+{"at_ms":8000,"event":"discard","choice":1}
+{"at_ms":8010,"event":"confirm","choice":1,"target":"2","batch":9}
