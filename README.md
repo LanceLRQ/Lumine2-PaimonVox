@@ -90,3 +90,13 @@ paimonvox assist --profile local/layout.json --trace planned.jsonl --endpoint ht
 | 出现误点、重复按键或接管异常 | 立即停止会话，确认按键已释放。保留本地记录，关闭辅助。需要恢复原有操作时，退出控制台后直接启动原版 Lumine 2 客户端。 |
 
 PaimonVox 不修改客户端源文件。可用 `python -m pip uninstall paimonvox` 单独卸载，截图、校准配置和命令行记录仍由你管理。
+
+## 本地测试
+
+在独立的 Python 环境中，从项目根目录执行。测试使用合成画面、模拟输入和本机回环服务，无需游戏账号、GPU 或模型密钥。
+
+```sh
+python -m pip install ".[vision]" pytest
+python -m pytest -q
+paimonvox replay examples/handoff.jsonl
+```
